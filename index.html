@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1. Sınıf Onluk ve Birlik Testi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Quicksand font yüklemesi -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Quicksand fontunu tüm uygulamada kullan */
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f7f9fc; /* Hafif ızgara arka planı taklit etmek için */
+        }
+        /* Quiz kartı için gölge efekti */
+        .quiz-card {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        /* Kalp ikonları için renk */
+        .heart {
+            color: #ef4444; /* Kırmızı renk */
+        }
+        /* Cevap seçenekleri için özel stil */
+        .answer-option {
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .answer-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        /* Yanlış cevap seçildiğinde kırmızı bordür */
+        .wrong-answer {
+            border-color: #f87171 !important;
+            background-color: #fef2f2;
+        }
+        /* Doğru cevap seçildiğinde yeşil bordür */
+        .correct-answer {
+            border-color: #4ade80 !important;
+            background-color: #f0fdf4;
+        }
+        /* Mobil cihazlar için kartın dikey hizalanması */
+        @media (max-width: 768px) {
+            .mobile-center-y {
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+    <div id="app" class="flex flex-col items-center justify-center py-8 mobile-center-y">
+        <!-- Ana Quiz Kartı -->
+        <div id="quizContainer" class="quiz-card bg-white w-full max-w-lg mx-auto rounded-3xl p-6 md:p-10 transition-all duration-500 transform scale-100">
+            
+            <!-- Başlık ve Can/Soru Sayacı Bölümü -->
+            <div class="flex justify-between items-center mb-6">
+                <div id="livesContainer" class="flex space-x-1">
+                    <!-- Canlar buraya JavaScript ile eklenecek -->
+                </div>
+                <div id="questionCounter" class="bg-gray-800 text-white text-sm font-semibold px-3 py-1 rounded-full shadow-md">
+                    Soru 1/12
+                </div>
+            </div>
+
+            <!-- Soru Metni -->
+            <div id="questionText" class="text-2xl md:text-3xl font-bold text-gray-800 mb-8 text-center leading-relaxed">
+                <!-- Soru buraya eklenecek -->
+            </div>
+
+            <!-- Cevap Seçenekleri -->
+            <div id="optionsContainer" class="space-y-4">
+                <!-- Seçenekler buraya JavaScript ile eklenecek -->
+            </div>
+
+            <!-- Sonuç Ekranı (Başlangıçta gizli) -->
+            <div id="resultScreen" class="hidden text-center mt-8 p-6 rounded-xl bg-indigo-50">
+                <h2 id="resultTitle" class="text-3xl font-extrabold text-indigo-700 mb-4"></h2>
+                <p id="resultMessage" class="text-lg text-gray-600 mb-6"></p>
+                <button id="restartButton" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition duration-150 transform hover:scale-105 shadow-lg">
+                    Yeniden Başla
+                </button>
+            </div>
+            
+            <!-- Bilgi Mesajı (Doğru/Yanlış) -->
+            <div id="infoMessage" class="mt-6 text-center text-xl font-bold transition-opacity duration-300 opacity-0 h-0 overflow-hidden"></div>
+            
+        </div>
+    </div>
+
+    <script>
+        // Quiz verileri: PDF dökümanındaki ilk 12 soru kullanılarak oluşturuldu.
+        // Her sorudan 3 seçenek (PDF'teki 4 seçenekten 3 tanesi) alınmıştır.
+        const quizData = [
+            // 1. Soru: 1 onluk 0 birlik -> 10
+            { question: "1 onluk 0 birlik hangi sayıyı ifade eder?", options: ["11", "12", "10"], answer: "10" },
+            
+            // 2. Soru: 1 onluk 1 birlik -> 11
+            { question: "1 onluk 1 birlik hangi sayıdır?", options: ["13", "11", "10"], answer: "11" },
+            
+            // 3. Soru: 1 onluk 2 birlik -> 12
+            { question: "1 onluk 2 birlik hangi sayıdır?", options: ["12", "15", "14"], answer: "12" },
+            
+            // 4. Soru: 1 onluk 3 birlik -> 13
+            { question: "1 onluk 3 birlik hangi sayıdır?", options: ["14", "20", "13"], answer: "13" },
+            
+            // 5. Soru: 1 onluk 4 birlik -> 14
+            { question: "1 onluk 4 birlik hangi sayıdır?", options: ["4", "14", "17"], answer: "14" },
+
+            // 6. Soru: 1 onluk 5 birlik -> 15
+            { question: "1 onluk 5 birlik hangi sayıdır?", options: ["5", "15", "16"], answer: "15" },
+
+            // 7. Soru: 1 onluk 6 birlik -> 16
+            { question: "1 onluk 6 birlik hangi sayıdır?", options: ["16", "6", "19"], answer: "16" },
+
+            // 8. Soru: 1 onluk 7 birlik -> 17
+            { question: "1 onluk 7 birlik hangi sayıdır?", options: ["7", "14", "17"], answer: "17" },
+            
+            // 9. Soru: 1 onluk 8 birlik -> 18
+            { question: "1 onluk 8 birlik hangi sayıdır?", options: ["9", "18", "19"], answer: "18" },
+            
+            // 10. Soru: 1 onluk 9 birlik -> 19
+            { question: "1 onluk 9 birlik hangi sayıdır?", options: ["6", "18", "19"], answer: "19" },
+            
+            // 11. Soru: 2 onluk 0 birlik -> 20
+            { question: "2 onluk 0 birlik hangi sayıdır?", options: ["0", "2", "20"], answer: "20" },
+
+            // 12. Soru: 5 birlik -> 5
+            { question: "5 birlik hangi sayıdır?", options: ["5", "18", "17"], answer: "5" },
+        ];
+
+        // Sabit element referansları
+        const questionText = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const livesContainer = document.getElementById('livesContainer');
+        const questionCounter = document.getElementById('questionCounter');
+        const quizContainer = document.getElementById('quizContainer');
+        const resultScreen = document.getElementById('resultScreen');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultMessage = document.getElementById('resultMessage');
+        const restartButton = document.getElementById('restartButton');
+        const infoMessage = document.getElementById('infoMessage');
+
+        // Oyun durumu
+        let currentQuestionIndex = 0;
+        let lives = 4;
+        let score = 0;
+        let isOptionClicked = false;
+        let autoTransitionTimeout;
+
+        // Karıştırma algoritması (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Canları (Kalpleri) güncelleyen fonksiyon
+        function updateLives() {
+            livesContainer.innerHTML = '';
+            // Kalan canlar için dolu kalp
+            for (let i = 0; i < lives; i++) {
+                livesContainer.innerHTML += '<svg class="heart w-6 h-6 inline-block" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"></path></svg>';
+            }
+            // Kaybedilen canlar için boş kalp
+            for (let i = 0; i < (4 - lives); i++) {
+                livesContainer.innerHTML += '<svg class="text-gray-300 w-6 h-6 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>';
+            }
+        }
+
+        // Seçenek butonunu oluşturan fonksiyon
+        function createOptionButton(option, index) {
+            const letter = String.fromCharCode(65 + index); // A, B, C
+            const button = document.createElement('div');
+            
+            // Tailwind sınıfları ve görseldeki tasarıma uygun stil
+            button.className = `answer-option flex items-center p-3 md:p-4 bg-white border-2 border-gray-200 rounded-xl shadow-sm text-gray-800 transition duration-150`;
+            button.innerHTML = `
+                <span class="w-8 h-8 flex items-center justify-center text-white font-bold rounded-lg shadow-md mr-4" 
+                      style="background-color: ${index === 0 ? '#f97316' : index === 1 ? '#3b82f6' : '#ec4899'}">
+                    ${letter}
+                </span>
+                <span class="text-lg md:text-xl font-semibold">${option}</span>
+            `;
+
+            button.addEventListener('click', () => handleAnswer(option, button));
+            return button;
+        }
+
+        // Soruyu ekrana çizen fonksiyon
+        function renderQuestion() {
+            clearTimeout(autoTransitionTimeout); // Önceki otomatik geçişi iptal et
+            isOptionClicked = false;
+            
+            const q = quizData[currentQuestionIndex];
+            
+            // Soruyu ve sayacı güncelle
+            questionText.textContent = q.question;
+            questionCounter.textContent = `Soru ${currentQuestionIndex + 1}/12`;
+            
+            optionsContainer.innerHTML = '';
+            
+            // Seçenekleri karıştır
+            // NOTE: Bu quiz'de seçenekleri karıştırmak yerine, doğru cevabın quizData'daki yerini bulup dinamik olarak karıştırıyoruz.
+            const allOptions = q.options;
+            // Orijinal seçenek listesini karıştır
+            shuffleArray(allOptions); 
+
+            // Seçenekleri ekrana çiz
+            allOptions.forEach((option, index) => {
+                optionsContainer.appendChild(createOptionButton(option, index));
+            });
+
+            // Bilgi mesajını sıfırla
+            infoMessage.classList.add('opacity-0', 'h-0', 'overflow-hidden');
+            infoMessage.classList.remove('text-green-600', 'text-red-600', 'h-auto', 'py-4', 'mb-4');
+
+            // Kartı animasyonla göster
+            quizContainer.classList.remove('scale-90', 'opacity-0');
+            quizContainer.classList.add('scale-100', 'opacity-100');
+        }
+
+        // Cevap seçildiğinde çalışan fonksiyon
+        function handleAnswer(selectedOption, clickedButton) {
+            if (isOptionClicked) return; // Zaten cevaplanmışsa tekrar işlem yapma
+            isOptionClicked = true;
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            const correctAnswer = currentQuestion.answer;
+            const isCorrect = selectedOption === correctAnswer;
+
+            // Tüm butonları devre dışı bırak
+            Array.from(optionsContainer.children).forEach(btn => btn.removeEventListener('click', handleAnswer));
+
+            // Bilgi mesajını hazırla
+            infoMessage.classList.remove('opacity-0', 'h-0', 'overflow-hidden');
+            infoMessage.classList.add('h-auto', 'py-4', 'mt-4');
+
+            if (isCorrect) {
+                score++;
+                clickedButton.classList.add('correct-answer');
+                infoMessage.textContent = 'Doğru! Harikasın!';
+                infoMessage.classList.add('text-green-600');
+            } else {
+                lives--;
+                clickedButton.classList.add('wrong-answer');
+                infoMessage.textContent = 'Yanlış. Canın azaldı.';
+                infoMessage.classList.add('text-red-600');
+                updateLives();
+                
+                // Doğru cevabı işaretle
+                Array.from(optionsContainer.children).forEach(btn => {
+                    const textContent = btn.querySelector('span:last-child').textContent;
+                    if (textContent === correctAnswer) {
+                        btn.classList.add('correct-answer');
+                    }
+                });
+            }
+
+            // Oyunun bitip bitmediğini kontrol et
+            if (lives <= 0 || currentQuestionIndex >= quizData.length - 1) {
+                // Testi bitir ve sonucu göster
+                autoTransitionTimeout = setTimeout(showResult, 2000); 
+            } else {
+                // Bir sonraki soruya otomatik geç
+                autoTransitionTimeout = setTimeout(nextQuestion, 2000); 
+            }
+        }
+
+        // Bir sonraki soruya geçiş
+        function nextQuestion() {
+            // Kartı animasyonla gizle
+            quizContainer.classList.add('scale-90', 'opacity-0');
+            quizContainer.classList.remove('scale-100', 'opacity-100');
+            
+            setTimeout(() => {
+                currentQuestionIndex++;
+                renderQuestion();
+            }, 300); // Animasyon süresi kadar bekle
+        }
+
+        // Sonuç ekranını göster
+        function showResult() {
+            quizContainer.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const success = score >= quizData.length / 2 && lives > 0; // Yarısından fazlası doğru VE canı kalmışsa başarılı
+
+            if (success) {
+                resultTitle.textContent = 'Tebrikler!';
+                resultMessage.innerHTML = `Mükemmel bir iş çıkardın! <br> ${quizData.length} soruda ${score} doğru ve ${4 - lives} yanlış yaptın.`;
+                resultTitle.classList.add('text-green-700');
+                resultScreen.classList.remove('bg-indigo-50').classList.add('bg-green-50');
+                restartButton.classList.remove('bg-indigo-600').classList.add('bg-green-600');
+            } else {
+                resultTitle.textContent = 'Tekrar Dene!';
+                resultMessage.innerHTML = `Testi tamamladın. ${score} doğru cevap buldun. Daha iyi olmak için tekrar dene!`;
+                resultTitle.classList.remove('text-green-700').classList.add('text-red-700');
+                resultScreen.classList.remove('bg-indigo-50').classList.add('bg-red-50');
+                restartButton.classList.remove('bg-indigo-600', 'bg-green-600').classList.add('bg-red-600');
+            }
+        }
+
+        // Oyunu yeniden başlatan fonksiyon
+        function restartGame() {
+            shuffleArray(quizData); // Soruları karıştır
+            currentQuestionIndex = 0;
+            lives = 4;
+            score = 0;
+            isOptionClicked = false;
+            
+            // Ekranları sıfırla
+            resultScreen.classList.add('hidden');
+            quizContainer.classList.remove('hidden', 'scale-90', 'opacity-0');
+            quizContainer.classList.add('scale-100', 'opacity-100');
+            
+            updateLives();
+            renderQuestion();
+        }
+
+        // Başlangıç ve yeniden başlatma butonu
+        restartButton.addEventListener('click', restartGame);
+        
+        // Uygulamayı başlat
+        window.onload = function() {
+            shuffleArray(quizData); // İlk başta soruları karıştır
+            updateLives();
+            renderQuestion();
+        };
+
+    </script>
+
+</body>
+</html>
